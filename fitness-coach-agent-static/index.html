@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Your Intelligent Fitness Coach</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <div class="container">
+      <section class="hero card">
+        <div>
+          <div class="row-wrap top-pills">
+            <span class="pill">Agentic RL</span>
+            <span class="pill">State Estimation</span>
+            <span class="pill">Safety Gate</span>
+            <span class="pill">Hierarchical Policy</span>
+          </div>
+          <h1>你的智能健身教练</h1>
+          <p class="muted intro">
+            这不是一个只会聊天的健身机器人，而是一个把健身 coaching 建模成长期序列决策问题的 Agent。
+            系统会读取用户画像、每日状态、历史轨迹，然后估计当前 latent state，选择高层动作，生成训练计划，并输出一份 reward breakdown。
+          </p>
+        </div>
+        <div class="hero-side">
+          <div class="tiny-label">Demo mode</div>
+          <div class="hero-big" id="streakBig">2</div>
+          <div class="muted">Current streak days</div>
+        </div>
+      </section>
+
+      <section class="kpi-grid" id="kpis">
+        <div class="kpi-card"><div class="tiny-label">Adherence</div><div class="kpi-value" id="adherenceKpi">58%</div><div class="muted">Estimated completion likelihood</div></div>
+        <div class="kpi-card"><div class="tiny-label">Fatigue</div><div class="kpi-value" id="fatigueKpi">32%</div><div class="muted">Readiness penalty</div></div>
+        <div class="kpi-card"><div class="tiny-label">Motivation</div><div class="kpi-value" id="motivationKpi">66%</div><div class="muted">Engagement proxy</div></div>
+        <div class="kpi-card"><div class="tiny-label">Risk</div><div class="kpi-value" id="riskKpi">8%</div><div class="muted" id="riskStatus">Safety-aware control</div></div>
+      </section>
+
+      <main class="main-grid">
+        <section class="left-col">
+          <div class="card">
+            <div class="section-title">
+              <h2>User profile</h2>
+              <span class="pill">Persona</span>
+            </div>
+            <div class="form-grid">
+              <div><label>Name</label><input id="name" value="Haoan" /></div>
+              <div><label>Age</label><input id="age" type="number" value="24" /></div>
+              <div>
+                <label>Goal</label>
+                <select id="goal">
+                  <option value="fat_loss">Fat loss</option>
+                  <option value="muscle_gain">Muscle gain</option>
+                  <option value="maintenance">Maintenance</option>
+                  <option value="endurance">Endurance</option>
+                  <option value="recovery">Recovery</option>
+                </select>
+              </div>
+              <div>
+                <label>Experience</label>
+                <select id="experience">
+                  <option value="beginner">Beginner</option>
+                  <option value="intermediate">Intermediate</option>
+                  <option value="advanced">Advanced</option>
+                </select>
+              </div>
+              <div><label>Equipment</label><input id="equipment" value="Bodyweight + dumbbells" /></div>
+              <div><label>Time budget (minutes)</label><input id="timeBudget" type="number" value="45" /></div>
+              <div><label>Injuries / restrictions</label><input id="injuries" value="None" /></div>
+              <div><label>Preferred coaching style</label><input id="style" value="Supportive but direct" /></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-title">
+              <h2>Daily check-in</h2>
+              <span class="pill">Observation</span>
+            </div>
+            <div class="form-grid">
+              <div><label>Energy (1-10)</label><input id="energy" type="number" value="6" /></div>
+              <div><label>Soreness (1-10)</label><input id="soreness" type="number" value="4" /></div>
+              <div><label>Sleep hours</label><input id="sleepHours" type="number" value="7" /></div>
+              <div><label>Stress (1-10)</label><input id="stress" type="number" value="5" /></div>
+              <div><label>Mood (1-10)</label><input id="mood" type="number" value="6" /></div>
+              <div><label>Available minutes</label><input id="availableMinutes" type="number" value="35" /></div>
+              <div><label>Steps</label><input id="steps" type="number" value="6200" /></div>
+              <label class="check-pill"><input id="completedYesterday" type="checkbox" checked /> Completed yesterday</label>
+              <label class="check-pill"><input id="painFlag" type="checkbox" /> Pain / risk flag</label>
+              <div>
+                <label>Today's note</label>
+                <textarea id="note">I can train at home today, but my legs are slightly tired.</textarea>
+              </div>
+              <div class="row-wrap">
+                <button id="runAgent" class="button">Run agent coach</button>
+                <button id="resetDemo" class="button secondary">Reset demo</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="right-col">
+          <div class="card">
+            <div class="section-title">
+              <h2>Conversation trajectory</h2>
+              <span class="pill">Memory-aware</span>
+            </div>
+            <div class="chat-list" id="chatList"></div>
+          </div>
+
+          <div class="card">
+            <div class="section-title">
+              <div>
+                <h2>Chosen action</h2>
+                <div class="muted" id="chosenAction">Waiting for policy evaluation</div>
+              </div>
+              <span class="pill" id="rewardTotal">reward --</span>
+            </div>
+            <div class="metric-list">
+              <div class="metric-row"><div class="row-between"><strong>Adherence reward</strong><span id="rewardAdherence">--</span></div><div class="metric-bar"><div id="barAdherence" class="metric-fill"></div></div></div>
+              <div class="metric-row"><div class="row-between"><strong>Performance reward</strong><span id="rewardPerformance">--</span></div><div class="metric-bar"><div id="barPerformance" class="metric-fill"></div></div></div>
+              <div class="metric-row"><div class="row-between"><strong>Engagement reward</strong><span id="rewardEngagement">--</span></div><div class="metric-bar"><div id="barEngagement" class="metric-fill"></div></div></div>
+              <div class="metric-row"><div class="row-between"><strong>Safety reward</strong><span id="rewardSafety">--</span></div><div class="metric-bar"><div id="barSafety" class="metric-fill"></div></div></div>
+              <div class="metric-row"><div class="row-between"><strong>Long-term reward</strong><span id="rewardLongTerm">--</span></div><div class="metric-bar"><div id="barLongTerm" class="metric-fill"></div></div></div>
+            </div>
+            <div class="divider"></div>
+            <h3>Policy rationale</h3>
+            <div id="rationaleList" class="pill-wrap"></div>
+          </div>
+
+          <div class="card">
+            <div class="section-title">
+              <h2>Structured workout plan</h2>
+              <span class="pill">Execution policy</span>
+            </div>
+            <div id="planContainer" class="plan-grid"></div>
+          </div>
+        </section>
+      </main>
+
+      <section class="card footer-note">
+        <strong>Safety note.</strong> This demo is for general fitness coaching and product prototyping, not medical diagnosis.
+        If a user reports chest pain, dizziness, acute injury, or unusual symptoms, the agent should escalate rather than continue normal training advice.
+      </section>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
